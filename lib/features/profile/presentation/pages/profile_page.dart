@@ -57,78 +57,92 @@ class ProfilePage extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.background,
-        title: const Text('Hesabı Sil', style: TextStyle(color: AppColors.error)),
-        content: const Text(
-          'Hesabınızı silmek istediğinize emin misiniz? Bu işlem geri alınamaz ve tüm verileriniz (puanlar, biletler, siparişler) kalıcı olarak silinecektir.',
-          style: TextStyle(color: AppColors.onBackground),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('İptal', style: TextStyle(color: AppColors.onBackground)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('SİL', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
+    final passwordController = TextEditingController();
+    bool isLoading = false;
 
-    if (confirm == true) {
-      final passwordController = TextEditingController();
-      final reAuth = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
+    await showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
           backgroundColor: AppColors.background,
-          title: const Text('Onay Gerekiyor'),
+          title: const Text('Hesabı Kalıcı Olarak Sil', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Güvenliğiniz için lütfen şifrenizi girin:'),
-              const SizedBox(height: 16),
+              const Text(
+                'Bu işlem geri alınamaz. Hesabınız, puanlarınız ve tüm verileriniz silinecektir.',
+                style: TextStyle(color: AppColors.onBackground, fontSize: 14),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Onaylamak için şifrenizi girin:',
+                style: TextStyle(color: AppColors.onBackground, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
               TextField(
                 controller: passwordController,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Şifre'),
+                style: const TextStyle(color: AppColors.onBackground),
+                decoration: InputDecoration(
+                  labelText: 'Şifre',
+                  labelStyle: TextStyle(color: AppColors.onBackground.withValues(alpha: 0.6)),
+                  enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.onBackground.withValues(alpha: 0.2))),
+                  focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppColors.error)),
+                ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
             TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Onayla'),
+              onPressed: isLoading ? null : () => Navigator.pop(context),
+              child: const Text('İptal', style: TextStyle(color: AppColors.onBackground)),
+            ),
+            ElevatedButton(
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      if (passwordController.text.isEmpty) {
+                        _showCustomSnackBar(context, 'Lütfen şifrenizi girin', isError: true);
+                        return;
+                      }
+
+                      setDialogState(() => isLoading = true);
+                      try {
+                        final authenticated = await _reauthenticate(context, passwordController.text);
+                        if (authenticated) {
+                          // Firestore deletion
+                          await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
+                          // Auth deletion
+                          await user.delete();
+
+                          if (context.mounted) {
+                            Navigator.pop(context); // Close dialog
+                            _showCustomSnackBar(context, 'Hesabınız başarıyla silindi.');
+                            _signOut(context);
+                          }
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          _showCustomSnackBar(context, 'Hata: $e', isError: true);
+                        }
+                      } finally {
+                        if (context.mounted) setDialogState(() => isLoading = false);
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+                elevation: 0,
+              ),
+              child: isLoading
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('HESABI SİL'),
             ),
           ],
         ),
-      );
-
-      if (reAuth == true) {
-        try {
-          final authenticated = await _reauthenticate(context, passwordController.text);
-          if (authenticated) {
-            // Delete from Firestore first
-            await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
-            // Delete from Auth
-            await user.delete();
-            
-            if (context.mounted) {
-              _showCustomSnackBar(context, 'Hesabınız başarıyla silindi.');
-              _signOut(context);
-            }
-          }
-        } catch (e) {
-          if (context.mounted) {
-            _showCustomSnackBar(context, 'Hesap silinirken hata oluştu: $e', isError: true);
-          }
-        }
-      }
-    }
+      ),
+    );
   }
 
   Future<bool> _reauthenticate(BuildContext context, String password) async {
