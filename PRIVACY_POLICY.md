@@ -33,9 +33,22 @@ Kullanıcılar olarak aşağıdaki haklara sahipsiniz:
 - Hesabınızı ve verilerinizi silme talebinde bulunma (Uygulama içi profil ayarlarından veya destek hattımızdan).
 - Pazarlama bildirimlerini kapatma.
 
-## 6. İletişim
+## 6. Hesap Silme ve Veri İmhası
 
-Gizlilik politikamız ile ilgili sorularınız için:
+Kullanıcılarımız diledikleri zaman hesaplarını ve bu hesapla ilişkili tüm verileri silme hakkına sahiptir. Hesap silme işlemi gerçekleştikten sonra verileriniz kalıcı olarak imha edilir ve geri döndürülemez.
+
+**Hesap silme işlemi için iki yöntem bulunmaktadır:**
+1.  **Uygulama İçinden**: Profil > Hesabımı Sil adımlarını takip ederek hesabınızı anında silebilirsiniz.
+2.  **Web Üzerinden Talep**: Uygulama içinden erişiminiz yoksa, hesabınıza kayıtlı e-posta adresinizden `iletisim@yevacoffee.com` adresine "Hesap Silme Talebi" konulu bir e-posta göndererek verilerinizin silinmesini talep edebilirsiniz. Talebiniz en geç 7 iş günü içinde işleme alınacaktır.
+
+**Silinen Veriler:**
+- Kimlik ve iletişim bilgileri.
+- Puanlar, ödüller ve çekiliş biletleri.
+- Sipariş geçmişi (Yasal muhasebe yükümlülükleri için gerekli olanlar hariç).
+
+## 7. İletişim
+
+Gizlilik politikamız ile ilgili sorularınız veya veri silme talepleriniz için:
 - **E-posta**: iletisim@yevacoffee.com
 - **Adres**: Batman, Merkez
 
